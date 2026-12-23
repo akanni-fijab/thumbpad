@@ -19,9 +19,9 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.OvershootInterpolator
 import com.example.data.ControlMode
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
-import kotlin.math.pow
 
 interface TouchpadListener {
     fun onCursorMove(dx: Float, dy: Float)
@@ -127,6 +127,18 @@ class TouchpadView @JvmOverloads constructor(
     private var lastRawY = 0f
     private var totalTravelPx = 0f
 
+    // Trackpad fine-movement accumulator: sub-threshold deltas are summed
+    // across events until they are worth dispatching, instead of being
+    // discarded event-by-event (which made slow precise drags vanish).
+    private var pendingDxPx = 0f
+    private var pendingDyPx = 0f
+    private var pendingSinceMs = 0L
+
+    // Exponentially smoothed puck position used by joystick mode so finger
+    // jitter near the centre is not amplified into cursor jitter.
+    private var smoothedPuckX = 0f
+    private var smoothedPuckY = 0f
+
     // Joystick Choreographer loop state
     private var isJoystickRunning = false
     private var lastFrameNanos = 0L
@@ -208,15 +220,20 @@ class TouchpadView @JvmOverloads constructor(
 
             if (lastFrameNanos != 0L) {
                 val dtSec = ((frameTimeNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                // Smooth the puck (frame-rate independent exponential blend)
+                // so jitter near the centre does not become cursor jitter.
+                val smoothing = 1f - exp(-dtSec * 18f)
+                smoothedPuckX += (puckOffsetX - smoothedPuckX) * smoothing
+                smoothedPuckY += (puckOffsetY - smoothedPuckY) * smoothing
                 val maxR = maxPuckTravelRadius()
-                val mag = hypot(puckOffsetX, puckOffsetY)
-                if (mag > deadzonePx * 2f && maxR > deadzonePx * 2f) {
-                    val norm = ((mag - deadzonePx * 2f) / (maxR - deadzonePx * 2f)).coerceIn(0f, 1f)
-                    val speedFactor = norm.pow(1.65f)
+                val mag = hypot(smoothedPuckX, smoothedPuckY)
+                if (mag > deadzonePx && maxR > deadzonePx) {
+                    val norm = ((mag - deadzonePx) / (maxR - deadzonePx)).coerceIn(0f, 1f)
+                    val speedFactor = MovementCurve.joystickSpeedFactor(norm)
                     val maxSpeedPxPerSec = 980f * sensitivity
                     val dist = maxSpeedPxPerSec * speedFactor * dtSec
-                    val dx = (puckOffsetX / mag) * dist
-                    val dy = (puckOffsetY / mag) * dist
+                    val dx = (smoothedPuckX / mag) * dist
+                    val dy = (smoothedPuckY / mag) * dist
                     listener?.onCursorMove(dx, dy)
                 }
             }
@@ -322,6 +339,9 @@ class TouchpadView @JvmOverloads constructor(
                 lastRawX = event.rawX
                 lastRawY = event.rawY
                 totalTravelPx = 0f
+                pendingDxPx = 0f
+                pendingDyPx = 0f
+                pendingSinceMs = downTimeMs
 
                 if (isRepositionMode) {
                     listener?.onInteractionStateChanged(GestureState.REPOSITIONING)
@@ -369,7 +389,6 @@ class TouchpadView @JvmOverloads constructor(
 
                 val dx = event.x - lastX
                 val dy = event.y - lastY
-                val dtMs = max(event.eventTime - lastMoveTimeMs, 4L)
                 lastX = event.x
                 lastY = event.y
                 lastMoveTimeMs = event.eventTime
@@ -384,11 +403,23 @@ class TouchpadView @JvmOverloads constructor(
 
                 updatePuckPosition(event.x - cx, event.y - cy)
 
-                if (controlMode == ControlMode.TRACKPAD && stepDist >= deadzonePx) {
-                    val speedPxPerMs = stepDist / dtMs.toFloat()
-                    val accelBoost = (1f + speedPxPerMs * 0.42f).coerceAtMost(2.25f)
-                    val gain = sensitivity * accelBoost
-                    listener?.onCursorMove(dx * gain, dy * gain)
+                if (controlMode == ControlMode.TRACKPAD) {
+                    // Accumulate sub-threshold movement instead of dropping
+                    // it: slow fine drags arrive as many tiny events which
+                    // must sum up (the old per-event deadzone discarded
+                    // them, and lastX/lastY advanced anyway, losing them).
+                    pendingDxPx += dx
+                    pendingDyPx += dy
+                    val pendingDistPx = hypot(pendingDxPx, pendingDyPx)
+                    if (pendingDistPx >= 0.6f * density) {
+                        val pendingMs = (event.eventTime - pendingSinceMs).coerceAtLeast(1L)
+                        val speedDpPerMs = (pendingDistPx / density) / pendingMs.toFloat()
+                        val gain = MovementCurve.trackpadGain(speedDpPerMs, sensitivity)
+                        listener?.onCursorMove(pendingDxPx * gain, pendingDyPx * gain)
+                        pendingDxPx = 0f
+                        pendingDyPx = 0f
+                        pendingSinceMs = event.eventTime
+                    }
                 }
 
                 invalidate()
@@ -408,6 +439,8 @@ class TouchpadView @JvmOverloads constructor(
                 isPointerActive = false
                 isDragLocked = false
                 isRimRepositioning = false
+                pendingDxPx = 0f
+                pendingDyPx = 0f
 
                 when {
                     wasRepositioning -> {
@@ -453,6 +486,8 @@ class TouchpadView @JvmOverloads constructor(
     }
 
     private fun engageDragLock() {
+        pendingDxPx = 0f
+        pendingDyPx = 0f
         isDragLocked = true
         fireHaptic(HapticFeedbackConstants.LONG_PRESS)
         listener?.onDragStart()
@@ -498,6 +533,8 @@ class TouchpadView @JvmOverloads constructor(
     private fun startJoystickLoop() {
         if (!isJoystickRunning) {
             isJoystickRunning = true
+            smoothedPuckX = 0f
+            smoothedPuckY = 0f
             lastFrameNanos = 0L
             Choreographer.getInstance().postFrameCallback(joystickFrameCallback)
         }
@@ -522,6 +559,8 @@ class TouchpadView @JvmOverloads constructor(
         isPointerActive = false
         isDragLocked = false
         isRimRepositioning = false
+        pendingDxPx = 0f
+        pendingDyPx = 0f
 
         if (cancelled && wasDragLocked) {
             listener?.onDragCancel()

@@ -1,15 +1,20 @@
 package com.example.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
+// Baseline fallback schemes, used on API < 31 where dynamic color is unavailable.
 private val ThumbPadDarkScheme = darkColorScheme(
     primary = CyanElectric,
     onPrimary = Color(0xFF00242A),
@@ -66,9 +71,18 @@ val ThumbPadShapes = Shapes(
 @Composable
 fun ThumbPadTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) ThumbPadDarkScheme else ThumbPadLightScheme
+    val context = LocalContext.current
+    val colorScheme = when {
+        // Material You: derive the scheme from the user's wallpaper (Android 12+).
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        darkTheme -> ThumbPadDarkScheme
+        else -> ThumbPadLightScheme
+    }
 
     MaterialTheme(
         colorScheme = colorScheme,

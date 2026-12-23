@@ -63,6 +63,14 @@ class TouchpadView @JvmOverloads constructor(
 
     var listener: TouchpadListener? = null
 
+    /** Material You palette supplied by the overlay service. */
+    var palette: OverlayPalette = OverlayPalette.Default
+        set(value) {
+            field = value
+            updateBackgroundShader()
+            invalidate()
+        }
+
     var controlMode: ControlMode = ControlMode.TRACKPAD
         set(value) {
             field = value
@@ -231,6 +239,13 @@ class TouchpadView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        updateBackgroundShader()
+    }
+
+    private fun updateBackgroundShader() {
+        val w = width
+        val h = height
+        if (w <= 0 || h <= 0) return
         val cx = w / 2f
         val cy = h / 2f
         val r = minOf(w, h) / 2f
@@ -239,11 +254,7 @@ class TouchpadView @JvmOverloads constructor(
                 cx,
                 cy - r * 0.25f,
                 r * 1.15f,
-                intArrayOf(
-                    Color.argb(215, 24, 37, 56),
-                    Color.argb(198, 13, 21, 34),
-                    Color.argb(220, 8, 14, 24),
-                ),
+                palette.padGradientColors,
                 floatArrayOf(0f, 0.65f, 1f),
                 Shader.TileMode.CLAMP,
             )
@@ -542,9 +553,9 @@ class TouchpadView @JvmOverloads constructor(
         // 2. Subtle concentric guide ring + cardinal precision ticks
         val innerRingR = padRadius * 0.56f
         innerGuidePaint.color = when {
-            isDragLocked -> Color.argb(95, 255, 122, 69)
-            isRepositionMode || isRimRepositioning -> Color.argb(95, 168, 130, 255)
-            else -> Color.argb(62, 56, 232, 245)
+            isDragLocked -> withAlpha(palette.tertiary, 95)
+            isRepositionMode || isRimRepositioning -> withAlpha(palette.secondary, 95)
+            else -> withAlpha(palette.primary, 62)
         }
         canvas.drawCircle(cx, cy, innerRingR, innerGuidePaint)
 
@@ -558,25 +569,25 @@ class TouchpadView @JvmOverloads constructor(
         // 3. Crisp outer bezel ring
         when {
             isDragLocked -> {
-                outerRingPaint.color = Color.parseColor("#FF7A45")
+                outerRingPaint.color = palette.tertiary
                 outerRingPaint.strokeWidth = 2.8f * density
                 outerRingPaint.pathEffect = null
             }
 
             isRepositionMode || isRimRepositioning -> {
-                outerRingPaint.color = Color.parseColor("#A78BFA")
+                outerRingPaint.color = palette.secondary
                 outerRingPaint.strokeWidth = 2.6f * density
                 outerRingPaint.pathEffect = repositionDashEffect
             }
 
             isPointerActive -> {
-                outerRingPaint.color = Color.parseColor("#38E8F5")
+                outerRingPaint.color = palette.primary
                 outerRingPaint.strokeWidth = 2.4f * density
                 outerRingPaint.pathEffect = null
             }
 
             else -> {
-                outerRingPaint.color = Color.argb(185, 56, 232, 245)
+                outerRingPaint.color = withAlpha(palette.primary, 185)
                 outerRingPaint.strokeWidth = 1.6f * density
                 outerRingPaint.pathEffect = null
             }
@@ -592,9 +603,9 @@ class TouchpadView @JvmOverloads constructor(
             cy + padRadius - arcInset,
         )
         gripArcPaint.color = if (isRepositionMode || isRimRepositioning) {
-            Color.parseColor("#C4B5FD")
+            withAlpha(palette.secondary, 220)
         } else {
-            Color.argb(115, 226, 244, 255)
+            withAlpha(palette.lightest, 115)
         }
         canvas.drawArc(rimArcRect, -116f, 52f, false, gripArcPaint)
 
@@ -603,9 +614,9 @@ class TouchpadView @JvmOverloads constructor(
         val puckY = cy + puckOffsetY
         if (controlMode == ControlMode.JOYSTICK && hypot(puckOffsetX, puckOffsetY) > 3f * density) {
             vectorLinePaint.color = if (isDragLocked) {
-                Color.argb(165, 255, 122, 69)
+                withAlpha(palette.tertiary, 165)
             } else {
-                Color.argb(145, 56, 232, 245)
+                withAlpha(palette.primary, 145)
             }
             canvas.drawLine(cx, cy, puckX, puckY, vectorLinePaint)
         }
@@ -613,7 +624,7 @@ class TouchpadView @JvmOverloads constructor(
         // 6. Thumb-tracking inner puck (or 4-way crosshair in Reposition Mode)
         if (isRepositionMode || isRimRepositioning) {
             val cross = 13f * density
-            puckRingPaint.color = Color.parseColor("#DDD6FE")
+            puckRingPaint.color = palette.lightest
             puckRingPaint.strokeWidth = 2.4f * density
             canvas.drawLine(cx - cross, cy, cx + cross, cy, puckRingPaint)
             canvas.drawLine(cx, cy - cross, cx, cy + cross, puckRingPaint)
@@ -621,11 +632,11 @@ class TouchpadView @JvmOverloads constructor(
         } else {
             val puckR = padRadius * (if (isPointerActive) 0.25f else 0.21f)
             puckFillPaint.color = when {
-                isDragLocked -> Color.argb(230, 255, 122, 69)
-                isPointerActive -> Color.argb(230, 56, 232, 245)
-                else -> Color.argb(155, 56, 232, 245)
+                isDragLocked -> withAlpha(palette.tertiary, 230)
+                isPointerActive -> withAlpha(palette.primary, 230)
+                else -> withAlpha(palette.primary, 155)
             }
-            puckRingPaint.color = Color.WHITE
+            puckRingPaint.color = palette.lightest
             puckRingPaint.strokeWidth = 1.8f * density
             canvas.drawCircle(puckX, puckY, puckR, puckFillPaint)
             canvas.drawCircle(puckX, puckY, puckR, puckRingPaint)

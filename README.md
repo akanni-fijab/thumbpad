@@ -16,6 +16,7 @@ Turn it on and off from anywhere with a Quick Settings tile, and tune sensitivit
   - *Tap to click* — dispatch a tap at the cursor tip.
   - *Hold to drag & scroll* — long-press or double-tap-and-hold locks touch-down for scrolling feeds, dragging icons, or pulling down notifications.
 - **Quick Settings tile** — pin **Touchpad** in the notification shade to toggle the overlay from any app; the persistent notification offers *Turn Off* and *Center Cursor* actions.
+- **Material You theming** — the app UI and the floating overlay/cursor follow Android 12+ dynamic color derived from your wallpaper, light and dark aware. On older Android versions a matching baseline tonal palette is used instead.
 - **Control Hub** — permission status and guided setup, overlay toggle, cursor recentring, and one-tap tile pinning (Android 13+).
 - **Playground** — a built-in test area: top-corner reach targets, a drag-and-drop arena, and a scrollable feed to try gestures safely.
 - **Tune settings** — cursor sensitivity (0.5×–3.0×), pad size (Small/Medium/Large), idle opacity (auto-dims after 3 seconds idle), corner preset, cursor style, and haptic feedback. Settings persist on-device via Jetpack DataStore.
@@ -89,7 +90,7 @@ Grab the latest debug-signed APK from the [Releases](../../releases) page, insta
 
 ## Tech stack
 
-Kotlin · Jetpack Compose (Material 3) · DataStore Preferences · Coroutines/StateFlow · AndroidX Lifecycle
+Kotlin · Jetpack Compose (Material 3 + Material You dynamic color) · DataStore Preferences · Coroutines/StateFlow · AndroidX Lifecycle
 
 ## Project layout
 

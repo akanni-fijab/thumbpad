@@ -2,7 +2,9 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Precision Slate & Electric Cyan palette
+// Baseline fallback palette (Precision Slate & Electric Cyan), used on
+// API < 31 where Material You dynamic color is unavailable. MintSuccess
+// is also kept as the semantic "success/granted" accent in all themes.
 val CyanElectric = Color(0xFF38E8F5)
 val CyanDeep = Color(0xFF008391)
 val CyanContainerDark = Color(0xFF06363E)

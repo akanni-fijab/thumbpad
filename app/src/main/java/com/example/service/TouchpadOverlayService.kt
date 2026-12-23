@@ -26,6 +26,7 @@ import com.example.data.PreferencesManager
 import com.example.data.TouchpadPreferences
 import com.example.overlay.CursorView
 import com.example.overlay.GestureState
+import com.example.overlay.OverlayPalette
 import com.example.overlay.TouchpadListener
 import com.example.overlay.TouchpadView
 import kotlinx.coroutines.CoroutineScope
@@ -149,6 +150,7 @@ class TouchpadOverlayService : Service(), TouchpadListener {
         refreshScreenBounds(preserveCursorRatio = true)
         clampAndRenderCursor()
         positionTouchpadFromNormalized(currentPrefs.normalizedX, currentPrefs.normalizedY)
+        applyOverlayPalette()
     }
 
     override fun onDestroy() {
@@ -283,6 +285,11 @@ class TouchpadOverlayService : Service(), TouchpadListener {
         touchpadView = TouchpadView(this).apply {
             listener = this@TouchpadOverlayService
         }
+
+        // Material You palette (dynamic on Android 12+, baseline below)
+        val palette = OverlayPalette.fromContext(this)
+        cursorView.palette = palette
+        touchpadView.palette = palette
         val initialPadPx = (currentPrefs.touchpadSize.diameterDp * density).toInt()
         touchpadParams = WindowManager.LayoutParams(
             initialPadPx,
@@ -340,8 +347,18 @@ class TouchpadOverlayService : Service(), TouchpadListener {
         }
     }
 
+    private fun applyOverlayPalette() {
+        if (!viewsAttached) return
+        val palette = OverlayPalette.fromContext(this)
+        cursorView.palette = palette
+        touchpadView.palette = palette
+    }
+
     private fun applyPreferences(prefs: TouchpadPreferences) {
         if (!viewsAttached) return
+        // Refreshing here also picks up wallpaper/dynamic-color changes
+        // whenever any setting is applied while the overlay is running.
+        applyOverlayPalette()
         val sizeChanged = currentPrefs.touchpadSize != prefs.touchpadSize
         val posChanged = currentPrefs.normalizedX != prefs.normalizedX ||
             currentPrefs.normalizedY != prefs.normalizedY

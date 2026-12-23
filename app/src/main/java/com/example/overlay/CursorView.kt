@@ -40,6 +40,17 @@ class CursorView @JvmOverloads constructor(
             }
         }
 
+    /** Material You palette supplied by the overlay service. */
+    var palette: OverlayPalette = OverlayPalette.Default
+        set(value) {
+            field = value
+            outlinePaint.color = value.darkest
+            accentDotPaint.color = value.primary
+            dragHaloPaint.color = value.tertiary
+            dragFillPaint.color = withAlpha(value.tertiaryContainer, 65)
+            invalidate()
+        }
+
     private var clickRippleProgress: Float = 0f
     private var rippleAnimator: ValueAnimator? = null
 
@@ -51,7 +62,7 @@ class CursorView @JvmOverloads constructor(
     }
 
     private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#0B111B")
+        color = palette.darkest
         style = Paint.Style.STROKE
         strokeWidth = 2.4f * density
         strokeJoin = Paint.Join.ROUND
@@ -64,23 +75,23 @@ class CursorView @JvmOverloads constructor(
     }
 
     private val accentDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#38E8F5")
+        color = palette.primary
         style = Paint.Style.FILL
     }
 
     private val dragHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#FF7A45")
+        color = palette.tertiary
         style = Paint.Style.STROKE
         strokeWidth = 2.2f * density
     }
 
     private val dragFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(65, 255, 122, 69)
+        color = withAlpha(palette.tertiaryContainer, 65)
         style = Paint.Style.FILL
     }
 
     private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#38E8F5")
+        color = palette.primary
         style = Paint.Style.STROKE
         strokeWidth = 2.0f * density
     }
@@ -121,7 +132,7 @@ class CursorView @JvmOverloads constructor(
             val maxR = 22f * density
             val r = (4f * density) + (maxR - 4f * density) * clickRippleProgress
             ripplePaint.alpha = ((1f - clickRippleProgress) * 235f).toInt().coerceIn(0, 255)
-            ripplePaint.color = if (isDragLocked) Color.parseColor("#FF7A45") else Color.parseColor("#38E8F5")
+            ripplePaint.color = if (isDragLocked) palette.tertiary else palette.primary
             canvas.drawCircle(cx, cy, r, ripplePaint)
         }
 
@@ -159,12 +170,12 @@ class CursorView @JvmOverloads constructor(
         canvas.restore()
 
         // Crisp dark contrast outline + bright white/amber core
-        fillPaint.color = if (isDragLocked) Color.parseColor("#FFF4EE") else Color.WHITE
+        fillPaint.color = if (isDragLocked) palette.tertiaryContainer else palette.lightest
         canvas.drawPath(arrowPath, outlinePaint)
         canvas.drawPath(arrowPath, fillPaint)
 
         // Precision cyan/amber pinpoint dot near the tip
-        accentDotPaint.color = if (isDragLocked) Color.parseColor("#FF7A45") else Color.parseColor("#38E8F5")
+        accentDotPaint.color = if (isDragLocked) palette.tertiary else palette.primary
         canvas.drawCircle(tipX + 4.2f * d, tipY + 9.2f * d, 2.0f * d, accentDotPaint)
     }
 
@@ -177,20 +188,20 @@ class CursorView @JvmOverloads constructor(
 
         // High-contrast dark ring + crisp white stroke
         outlinePaint.strokeWidth = 3.4f * density
-        outlinePaint.color = Color.parseColor("#0B111B")
+        outlinePaint.color = palette.darkest
         canvas.drawCircle(cx, cy, outerR, outlinePaint)
 
         outlinePaint.strokeWidth = 1.8f * density
-        outlinePaint.color = if (isDragLocked) Color.parseColor("#FF7A45") else Color.WHITE
+        outlinePaint.color = if (isDragLocked) palette.tertiary else palette.lightest
         canvas.drawCircle(cx, cy, outerR, outlinePaint)
 
         // Center hotspot dot
-        accentDotPaint.color = if (isDragLocked) Color.parseColor("#FF7A45") else Color.parseColor("#38E8F5")
+        accentDotPaint.color = if (isDragLocked) palette.tertiary else palette.primary
         canvas.drawCircle(cx, cy, innerR, accentDotPaint)
 
         // Restore default outline paint width for arrow mode
         outlinePaint.strokeWidth = 2.4f * density
-        outlinePaint.color = Color.parseColor("#0B111B")
+        outlinePaint.color = palette.darkest
     }
 
     override fun onDetachedFromWindow() {

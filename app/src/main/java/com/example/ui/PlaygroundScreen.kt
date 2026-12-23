@@ -52,8 +52,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.theme.AmberDragLock
-import com.example.ui.theme.CyanElectric
 import com.example.ui.theme.MintSuccess
 import kotlin.math.roundToInt
 
@@ -323,7 +321,7 @@ private fun DragAndDropArenaCard(
                     .fillMaxWidth()
                     .height(148.dp)
                     .clip(MaterialTheme.shapes.medium)
-                    .background(Color(0xFF0D1522))
+                    .background(MaterialTheme.colorScheme.inverseSurface)
                     .testTag("playground_drag_arena"),
             ) {
                 val widthPx = with(density) { maxWidth.toPx() }
@@ -331,9 +329,11 @@ private fun DragAndDropArenaCard(
                 val puckDiameter = 52.dp
                 val puckHalfPx = with(density) { (puckDiameter / 2).toPx() }
 
-                // Subtle grid & target drop ring
+                // Subtle grid & target drop ring (colors captured from the
+                // Material You scheme; Canvas draw blocks are not composable)
+                val gridColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
+                val zoneColor = if (state.isInDropZone) MintSuccess else MaterialTheme.colorScheme.tertiaryFixed
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val gridColor = Color(0x2238E8F5)
                     val cols = 6
                     val rows = 3
                     for (c in 1 until cols) {
@@ -347,7 +347,6 @@ private fun DragAndDropArenaCard(
 
                     val targetCenter = Offset(size.width * 0.78f, size.height * 0.50f)
                     val targetRadius = size.minDimension * 0.26f
-                    val zoneColor = if (state.isInDropZone) MintSuccess else AmberDragLock
                     drawCircle(
                         color = zoneColor.copy(alpha = 0.14f),
                         radius = targetRadius,
@@ -364,7 +363,7 @@ private fun DragAndDropArenaCard(
                     )
                 }
 
-                // Draggable cyan token
+                // Draggable token (Material You primary; mint once in the drop zone)
                 Box(
                     modifier = Modifier
                         .offset {
@@ -375,7 +374,7 @@ private fun DragAndDropArenaCard(
                         }
                         .size(puckDiameter)
                         .clip(CircleShape)
-                        .background(if (state.isInDropZone) MintSuccess else CyanElectric)
+                        .background(if (state.isInDropZone) MintSuccess else MaterialTheme.colorScheme.primary)
                         .pointerInput(widthPx, heightPx) {
                             detectDragGestures { change, dragAmount ->
                                 change.consume()
@@ -393,7 +392,11 @@ private fun DragAndDropArenaCard(
                     Icon(
                         imageVector = Icons.Filled.OpenWith,
                         contentDescription = "Draggable puck",
-                        tint = Color(0xFF00242A),
+                        tint = if (state.isInDropZone) {
+                            Color(0xFF052E22)
+                        } else {
+                            MaterialTheme.colorScheme.onPrimary
+                        },
                         modifier = Modifier.size(22.dp),
                     )
                 }

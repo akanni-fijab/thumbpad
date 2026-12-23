@@ -70,8 +70,6 @@ import com.example.data.Handedness
 import com.example.data.TouchpadPreferences
 import com.example.overlay.GestureState
 import com.example.service.TouchpadTelemetry
-import com.example.ui.theme.AmberDragLock
-import com.example.ui.theme.CyanElectric
 import com.example.ui.theme.MintSuccess
 import com.example.util.PermissionStatus
 
@@ -171,11 +169,11 @@ private fun HeroControlCard(
     }
 
     val gestureBadgeColor = when (telemetry.gestureState) {
-        GestureState.DRAGGING -> AmberDragLock
+        GestureState.DRAGGING -> MaterialTheme.colorScheme.tertiaryFixed
         GestureState.CLICKING -> MintSuccess
-        GestureState.MOVING -> CyanElectric
-        GestureState.REPOSITIONING -> Color(0xFFA78BFA)
-        GestureState.IDLE -> Color(0xFF94A3B8)
+        GestureState.MOVING -> MaterialTheme.colorScheme.inversePrimary
+        GestureState.REPOSITIONING -> MaterialTheme.colorScheme.secondaryFixed
+        GestureState.IDLE -> MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.75f)
     }
 
     val statusText = when {
@@ -186,17 +184,21 @@ private fun HeroControlCard(
 
     val statusDotColor = when {
         isOverlayRunning -> MintSuccess
-        permissionsReady -> CyanElectric
-        else -> AmberDragLock
+        permissionsReady -> MaterialTheme.colorScheme.inversePrimary
+        else -> MaterialTheme.colorScheme.tertiaryFixed
     }
 
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0E1726)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.inverseSurface),
         border = BorderStroke(
             width = 1.dp,
-            color = if (isOverlayRunning) CyanElectric.copy(alpha = 0.55f) else Color(0xFF28364A),
+            color = if (isOverlayRunning) {
+                MaterialTheme.colorScheme.inversePrimary.copy(alpha = 0.55f)
+            } else {
+                MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.28f)
+            },
         ),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -213,9 +215,9 @@ private fun HeroControlCard(
                     .matchParentSize()
                     .background(
                         Brush.horizontalGradient(
-                            0.0f to Color(0xEE09101B),
-                            0.62f to Color(0xCC0B1320),
-                            1.0f to Color(0x5509101B),
+                            0.0f to MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.93f),
+                            0.62f to MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.80f),
+                            1.0f to MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.33f),
                         )
                     )
             )
@@ -250,7 +252,7 @@ private fun HeroControlCard(
                             Text(
                                 text = statusText,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.inverseOnSurface,
                             )
                         }
                     }
@@ -262,10 +264,10 @@ private fun HeroControlCard(
                             .testTag("master_touchpad_switch")
                             .semantics { contentDescription = toggleCd },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color(0xFF00242A),
-                            checkedTrackColor = CyanElectric,
-                            uncheckedThumbColor = Color(0xFFCBD5E1),
-                            uncheckedTrackColor = Color(0xFF1E293B),
+                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                            uncheckedThumbColor = MaterialTheme.colorScheme.surfaceVariant,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.outline,
                         ),
                     )
                 }
@@ -274,20 +276,20 @@ private fun HeroControlCard(
                     Text(
                         text = stringResource(R.string.hero_title),
                         style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.inverseOnSurface,
                     )
                     Text(
                         text = stringResource(R.string.hero_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFCBD5E1),
+                        color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.75f),
                     )
                 }
 
                 AnimatedVisibility(visible = setupWarningVisible && !permissionsReady) {
                     Surface(
                         shape = MaterialTheme.shapes.small,
-                        color = AmberDragLock.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, AmberDragLock.copy(alpha = 0.65f)),
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f)),
                     ) {
                         Row(
                             modifier = Modifier
@@ -299,13 +301,13 @@ private fun HeroControlCard(
                             Icon(
                                 imageVector = Icons.Filled.WarningAmber,
                                 contentDescription = null,
-                                tint = AmberDragLock,
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(18.dp),
                             )
                             Text(
                                 text = stringResource(R.string.perm_missing_banner),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFFFFE5D9),
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
                             )
                         }
                     }
@@ -314,8 +316,8 @@ private fun HeroControlCard(
                 // Live Telemetry Pill Bar
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = Color(0xAA070D17),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                    color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.12f)),
                 ) {
                     Row(
                         modifier = Modifier
@@ -328,19 +330,19 @@ private fun HeroControlCard(
                             Text(
                                 text = "CURSOR",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF94A3B8),
+                                color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.75f),
                             )
                             Text(
                                 text = "X:${telemetry.cursorX}  Y:${telemetry.cursorY}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.inverseOnSurface,
                             )
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = "STATE",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF94A3B8),
+                                color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.75f),
                             )
                             Text(
                                 text = gestureLabel,
@@ -352,12 +354,12 @@ private fun HeroControlCard(
                             Text(
                                 text = "CLICKS / DRAGS",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF94A3B8),
+                                color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.75f),
                             )
                             Text(
                                 text = "${telemetry.totalClicks} / ${telemetry.totalDrags}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = CyanElectric,
+                                color = MaterialTheme.colorScheme.inversePrimary,
                             )
                         }
                     }
@@ -377,11 +379,15 @@ private fun HeroControlCard(
                             .testTag("reposition_pad_button"),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = if (telemetry.isRepositionMode) {
-                                Color(0xFF6D28D9)
+                                MaterialTheme.colorScheme.secondary
                             } else {
-                                Color(0xFF1B2B40)
+                                MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.14f)
                             },
-                            contentColor = Color.White,
+                            contentColor = if (telemetry.isRepositionMode) {
+                                MaterialTheme.colorScheme.onSecondary
+                            } else {
+                                MaterialTheme.colorScheme.inverseOnSurface
+                            },
                         ),
                     ) {
                         Icon(
@@ -409,8 +415,8 @@ private fun HeroControlCard(
                             .weight(1f)
                             .heightIn(min = 48.dp)
                             .testTag("recenter_cursor_button"),
-                        border = BorderStroke(1.dp, CyanElectric.copy(alpha = 0.55f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = CyanElectric),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.inversePrimary.copy(alpha = 0.55f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.CenterFocusStrong,
@@ -570,7 +576,7 @@ private fun PermissionStepRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = when {
                     granted -> MintSuccess
-                    required -> AmberDragLock
+                    required -> MaterialTheme.colorScheme.tertiary
                     else -> MaterialTheme.colorScheme.primary
                 },
             )

@@ -1,0 +1,120 @@
+<resources>
+    <string name="app_name">ThumbPad</string>
+    <string name="qs_tile_label">Touchpad</string>
+    <string name="qs_tile_subtitle_trackpad">Trackpad Active</string>
+    <string name="qs_tile_subtitle_joystick">Joystick Active</string>
+    <string name="qs_tile_subtitle_off">Off</string>
+    <string name="qs_tile_subtitle_setup">Setup Required</string>
+
+    <string name="accessibility_service_description">Allows ThumbPad to dispatch single taps, long presses, and continuous drag/scroll gestures at your floating virtual cursor coordinates so you can navigate large screens with one thumb.</string>
+
+    <!-- Foreground Notification -->
+    <string name="notification_channel_name">Virtual Touchpad Overlay</string>
+    <string name="notification_channel_desc">Keeps the floating one-handed touchpad and cursor running smoothly over other apps.</string>
+    <string name="notification_title">ThumbPad Active</string>
+    <string name="notification_text">Floating touchpad is running. Tap to configure or use actions below.</string>
+    <string name="notification_action_stop">Turn Off</string>
+    <string name="notification_action_recenter">Center Cursor</string>
+
+    <!-- Navigation -->
+    <string name="nav_hub">Control Hub</string>
+    <string name="nav_playground">Playground</string>
+    <string name="nav_settings">Tune</string>
+
+    <!-- Hero & Status -->
+    <string name="hero_title">One-Handed Cursor</string>
+    <string name="hero_subtitle">System-wide virtual touchpad over any app, toggled from Quick Settings</string>
+    <string name="status_active">OVERLAY ACTIVE</string>
+    <string name="status_ready">READY</string>
+    <string name="status_setup_needed">SETUP NEEDED</string>
+    <string name="action_reposition">Move Pad</string>
+    <string name="action_done_reposition">Lock Position</string>
+    <string name="action_recenter_cursor">Center Cursor</string>
+    <string name="content_desc_hero_banner">Precision concentric touchpad surface artwork</string>
+
+    <!-- Permissions Onboarding -->
+    <string name="permissions_card_title">Required Permissions</string>
+    <string name="permissions_card_subtitle">Grant these permissions to draw the touchpad over other apps and dispatch taps &amp; scrolls anywhere.</string>
+    <string name="perm_overlay_title">1. Display Over Other Apps</string>
+    <string name="perm_overlay_desc">Lets the floating circular touchpad and cursor appear on top of any app.</string>
+    <string name="perm_accessibility_title">2. Accessibility Service</string>
+    <string name="perm_accessibility_desc">Enables dispatching clicks, scrolls, and drags at the cursor tip. Find ThumbPad in Installed Apps.</string>
+    <string name="perm_notification_title">3. Active Service Notification</string>
+    <string name="perm_notification_desc">Shows a minimal persistent status indicator with quick Stop &amp; Center actions (Android 13+).</string>
+    <string name="perm_status_granted">Granted</string>
+    <string name="perm_status_required">Required</string>
+    <string name="perm_status_recommended">Recommended</string>
+    <string name="perm_action_grant">Grant</string>
+    <string name="perm_action_open">Enable</string>
+    <string name="perm_missing_banner">Grant Display Over Other Apps and Accessibility Service first to activate the system-wide overlay.</string>
+
+    <!-- Quick Settings Tile Card -->
+    <string name="tile_card_title">Quick Settings Tile</string>
+    <string name="tile_card_desc">Pin the Touchpad tile to your notification shade to toggle the floating touchpad on or off from any app.</string>
+    <string name="tile_add_button">Add Quick Settings Tile</string>
+    <string name="tile_status_added">Touchpad tile added to Quick Settings.</string>
+    <string name="tile_status_already_added">Touchpad tile is already pinned in Quick Settings.</string>
+    <string name="tile_status_denied">Tile request was dismissed. You can add it anytime from Quick Settings edit mode.</string>
+    <string name="tile_status_manual">Swipe down twice from the status bar, tap the pencil icon, and drag Touchpad into your active tiles.</string>
+
+    <!-- Gesture Guide -->
+    <string name="gestures_title">Thumb Gestures</string>
+    <string name="gesture_move_title">Slide to Aim</string>
+    <string name="gesture_move_desc">Glide your thumb inside the ring to steer the cursor across any screen corner.</string>
+    <string name="gesture_tap_title">Tap to Click</string>
+    <string name="gesture_tap_desc">Quick single tap dispatches a system click at the cursor tip.</string>
+    <string name="gesture_drag_title">Hold to Drag &amp; Scroll</string>
+    <string name="gesture_drag_desc">Long-press or double-tap-and-hold locks touch down for scrolling feeds, dragging icons, or pulling notifications.</string>
+    <string name="gesture_reposition_title">Rim Hold to Reposition</string>
+    <string name="gesture_reposition_desc">Hold the outer rim or tap Move Pad to place the touchpad in either corner.</string>
+
+    <!-- Playground -->
+    <string name="playground_title">One-Handed Playground</string>
+    <string name="playground_subtitle">Test tapping far corners, scrolling lists, and dragging targets with the live overlay.</string>
+    <string name="playground_targets_title">Top-Corner Reach Test</string>
+    <string name="playground_targets_reset">Reset</string>
+    <string name="playground_drag_title">Drag &amp; Drop Arena</string>
+    <string name="playground_drag_hint">Hold or double-tap-hold on the touchpad to grab and slide the cyan puck</string>
+    <string name="playground_scroll_title">Scroll &amp; Toggle Feed</string>
+    <string name="playground_scroll_hint">Lock drag with the cursor over the list below to scroll with one thumb</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Touchpad Tuning</string>
+    <string name="settings_mode_title">Input Mode</string>
+    <string name="mode_trackpad">Trackpad</string>
+    <string name="mode_trackpad_desc">Relative thumb delta with smooth velocity scaling</string>
+    <string name="mode_joystick">Joystick</string>
+    <string name="mode_joystick_desc">Continuous cursor glide based on thumb distance from center</string>
+
+    <string name="settings_sensitivity_title">Cursor Sensitivity</string>
+    <string name="settings_size_title">Touchpad Size</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
+
+    <string name="settings_idle_opacity_title">Idle Opacity</string>
+    <string name="settings_idle_opacity_desc">Automatically dims after 3 seconds of inactivity</string>
+
+    <string name="settings_handedness_title">Corner Preset</string>
+    <string name="handedness_left">Left Hand</string>
+    <string name="handedness_right">Right Hand</string>
+    <string name="settings_reset_position">Snap to Corner Preset</string>
+
+    <string name="settings_cursor_style_title">Cursor Style</string>
+    <string name="cursor_arrow">Pointer Arrow</string>
+    <string name="cursor_ring">Precision Ring</string>
+
+    <string name="settings_haptics_title">Haptic Feedback</string>
+    <string name="settings_haptics_desc">Subtle tactile pulse on click, drag lock, and toggles</string>
+
+    <string name="gesture_state_idle">IDLE</string>
+    <string name="gesture_state_moving">AIMING</string>
+    <string name="gesture_state_clicking">CLICK</string>
+    <string name="gesture_state_dragging">DRAG LOCK</string>
+    <string name="gesture_state_repositioning">MOVING PAD</string>
+
+    <string name="cd_toggle_touchpad">Toggle system-wide virtual touchpad overlay</string>
+    <string name="cd_reposition_pad">Toggle reposition touchpad mode</string>
+    <string name="cd_recenter_cursor">Recenter cursor to middle of screen</string>
+    <string name="cd_target_button">Reach target button</string>
+</resources>

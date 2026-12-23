@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.example.injector.TouchInjectorClient
 import com.example.service.TouchpadTileService
 import com.example.ui.ThumbPadApp
 import com.example.ui.ThumbPadTab
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        TouchInjectorClient.init(this)
         enableEdgeToEdge()
 
         setContent {
@@ -30,7 +32,7 @@ class MainActivity : ComponentActivity() {
                 ThumbPadApp(
                     viewModel = viewModel,
                     onRequestOverlayPermission = { openOverlaySettings() },
-                    onRequestAccessibilityPermission = { openAccessibilitySettings() },
+                    onRequestTouchPermission = { requestTouchPermission() },
                     onRequestAddTile = { requestAddQuickSettingsTile() },
                 )
             }
@@ -61,6 +63,26 @@ class MainActivity : ComponentActivity() {
     private fun openAccessibilitySettings() {
         runCatching {
             startActivity(PermissionHelper.accessibilitySettingsIntent())
+        }
+    }
+
+    /**
+     * Touch input can come from Shizuku (real-touch injection) or the
+     * accessibility service. Prefer Shizuku when its binder is alive;
+     * otherwise send the user to accessibility settings as the fallback.
+     */
+    private fun requestTouchPermission() {
+        TouchInjectorClient.init(this)
+        when {
+            TouchInjectorClient.hasPermission() -> {
+                TouchInjectorClient.ensureBound()
+                viewModel.refreshPermissions()
+            }
+            TouchInjectorClient.isBinderAlive() -> {
+                TouchInjectorClient.requestPermission()
+                viewModel.refreshPermissions()
+            }
+            else -> openAccessibilitySettings()
         }
     }
 

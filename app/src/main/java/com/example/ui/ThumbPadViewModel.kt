@@ -9,6 +9,7 @@ import com.example.data.Handedness
 import com.example.data.PreferencesManager
 import com.example.data.TouchpadPreferences
 import com.example.data.TouchpadSize
+import com.example.injector.TouchInjectorClient
 import com.example.service.TouchpadAccessibilityService
 import com.example.service.TouchpadOverlayService
 import com.example.service.TouchpadTelemetry
@@ -91,6 +92,16 @@ class ThumbPadViewModel(application: Application) : AndroidViewModel(application
                 refreshPermissions()
             }
         }
+        viewModelScope.launch {
+            TouchInjectorClient.isPermissionGranted.collect {
+                refreshPermissions()
+            }
+        }
+        viewModelScope.launch {
+            TouchInjectorClient.isConnected.collect {
+                refreshPermissions()
+            }
+        }
     }
 
     fun refreshPermissions() {
@@ -122,7 +133,7 @@ class ThumbPadViewModel(application: Application) : AndroidViewModel(application
         }
         val status = PermissionHelper.snapshot(app)
         _permissionStatus.value = status
-        if (!status.canStartOverlay || !TouchpadAccessibilityService.isServiceConnected.value) {
+        if (!PermissionHelper.canStartNow(status)) {
             _setupWarningVisible.value = true
             return false
         }

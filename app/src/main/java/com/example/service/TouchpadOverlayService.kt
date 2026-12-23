@@ -12,9 +12,11 @@ import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.DisplayMetrics
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.core.app.NotificationCompat
@@ -22,6 +24,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.injector.TouchInjectorClient
 import com.example.data.PreferencesManager
 import com.example.data.TouchpadPreferences
 import com.example.overlay.CursorView
@@ -31,6 +34,7 @@ import com.example.overlay.TouchpadListener
 import com.example.overlay.TouchpadView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -86,6 +90,13 @@ class TouchpadOverlayService : Service(), TouchpadListener {
     private var isDragDispatching = false
     private var density = 1f
 
+    /** Which backend delivers touches to target apps (see TouchInjectorClient). */
+    private enum class TouchBackend { REAL_TOUCH, ACCESSIBILITY }
+
+    private var touchBackend = TouchBackend.ACCESSIBILITY
+    private var realTouchDownTimeMs = 0L
+    private var pendingTapUpJob: Job? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -94,10 +105,26 @@ class TouchpadOverlayService : Service(), TouchpadListener {
         windowManager = getSystemService(WindowManager::class.java)
         prefsManager = PreferencesManager.getInstance(applicationContext)
 
-        if (!Settings.canDrawOverlays(this) || !TouchpadAccessibilityService.isServiceConnected.value) {
+        TouchInjectorClient.init(this)
+        TouchInjectorClient.onServiceDisconnected = {
+            // Shizuku injector died mid-session: fall back or stop cleanly.
+            if (touchBackend == TouchBackend.REAL_TOUCH) {
+                if (TouchpadAccessibilityService.isServiceConnected.value) {
+                    touchBackend = TouchBackend.ACCESSIBILITY
+                } else {
+                    stopSelf()
+                }
+            }
+        }
+        val shizukuReady = TouchInjectorClient.hasPermission()
+        if (shizukuReady) TouchInjectorClient.ensureBound()
+        val accessibilityReady = TouchpadAccessibilityService.isServiceConnected.value
+        if (!Settings.canDrawOverlays(this) || (!shizukuReady && !accessibilityReady)) {
             stopSelf()
             return
         }
+        // Prefer true finger-level injection when Shizuku is authorized.
+        touchBackend = if (shizukuReady) TouchBackend.REAL_TOUCH else TouchBackend.ACCESSIBILITY
 
         startAsForeground()
         refreshScreenBounds(preserveCursorRatio = false)
@@ -154,12 +181,26 @@ class TouchpadOverlayService : Service(), TouchpadListener {
     }
 
     override fun onDestroy() {
-        serviceScope.cancel()
+        pendingTapUpJob?.cancel()
+        pendingTapUpJob = null
+        TouchInjectorClient.onServiceDisconnected = null
 
         if (isDragDispatching) {
             isDragDispatching = false
-            TouchpadAccessibilityService.cancelDrag()
+            if (touchBackend == TouchBackend.REAL_TOUCH) {
+                TouchInjectorClient.injectSingle(
+                    MotionEvent.ACTION_CANCEL,
+                    cursorX,
+                    cursorY,
+                    realTouchDownTimeMs,
+                    SystemClock.uptimeMillis(),
+                )
+            } else {
+                TouchpadAccessibilityService.cancelDrag()
+            }
         }
+
+        serviceScope.cancel()
 
         if (viewsAttached) {
             touchpadView.listener = null
@@ -326,10 +367,11 @@ class TouchpadOverlayService : Service(), TouchpadListener {
     }
 
     private fun observePermissionRevocation() {
-        // Watchdog 1: Immediately stop if Accessibility Service disconnects
+        // Watchdog 1: Stop if the active backend's service disconnects
+        // (accessibility loss is harmless while running on Real Touch).
         serviceScope.launch {
             TouchpadAccessibilityService.isServiceConnected.collect { connected ->
-                if (!connected) {
+                if (!connected && touchBackend == TouchBackend.ACCESSIBILITY) {
                     stopSelf()
                 }
             }
@@ -464,18 +506,71 @@ class TouchpadOverlayService : Service(), TouchpadListener {
         clampAndRenderCursor()
 
         if (isDragDispatching) {
-            TouchpadAccessibilityService.moveDrag(cursorX, cursorY)
+            if (touchBackend == TouchBackend.REAL_TOUCH) {
+                TouchInjectorClient.injectSingle(
+                    MotionEvent.ACTION_MOVE,
+                    cursorX,
+                    cursorY,
+                    realTouchDownTimeMs,
+                    SystemClock.uptimeMillis(),
+                )
+            } else {
+                TouchpadAccessibilityService.moveDrag(cursorX, cursorY)
+            }
         }
     }
 
     override fun onTapClick() {
-        if (!Settings.canDrawOverlays(this) || !TouchpadAccessibilityService.isServiceConnected.value) {
+        if (!Settings.canDrawOverlays(this)) {
             stopSelf()
             return
         }
         cursorView.triggerClickPulse()
-
         val cursorOverPad = isCursorOverTouchpad()
+
+        if (touchBackend == TouchBackend.REAL_TOUCH) {
+            val now = SystemClock.uptimeMillis()
+            if (cursorOverPad) {
+                // Prevent the synthetic tap from hitting our own pad window
+                setTouchpadTemporarilyNonTouchable(true)
+            }
+            val injected = TouchInjectorClient.injectSingle(
+                MotionEvent.ACTION_DOWN, cursorX, cursorY, now, now,
+            )
+            if (injected) {
+                pendingTapUpJob?.cancel()
+                pendingTapUpJob = serviceScope.launch {
+                    delay(45L)
+                    TouchInjectorClient.injectSingle(
+                        MotionEvent.ACTION_UP,
+                        cursorX,
+                        cursorY,
+                        now,
+                        SystemClock.uptimeMillis(),
+                    )
+                    if (cursorOverPad) {
+                        setTouchpadTemporarilyNonTouchable(false)
+                    }
+                }
+                _telemetry.update { it.copy(totalClicks = it.totalClicks + 1) }
+                return
+            }
+            if (cursorOverPad) {
+                setTouchpadTemporarilyNonTouchable(false)
+            }
+            // Injection just failed: downgrade to accessibility if live.
+            if (TouchpadAccessibilityService.isServiceConnected.value) {
+                touchBackend = TouchBackend.ACCESSIBILITY
+            } else {
+                stopSelf()
+                return
+            }
+        }
+
+        if (!TouchpadAccessibilityService.isServiceConnected.value) {
+            stopSelf()
+            return
+        }
         if (cursorOverPad) {
             // Prevent dispatched tap from hitting our own touchpad window
             setTouchpadTemporarilyNonTouchable(true)
@@ -497,12 +592,36 @@ class TouchpadOverlayService : Service(), TouchpadListener {
     }
 
     override fun onDragStart() {
-        if (!Settings.canDrawOverlays(this) || !TouchpadAccessibilityService.isServiceConnected.value) {
+        if (!Settings.canDrawOverlays(this)) {
             stopSelf()
             return
         }
         if (isDragDispatching) return
-        if (TouchpadAccessibilityService.startDrag(cursorX, cursorY)) {
+
+        var started = false
+        if (touchBackend == TouchBackend.REAL_TOUCH) {
+            // A drag supersedes any synthetic tap still releasing.
+            pendingTapUpJob?.cancel()
+            pendingTapUpJob = null
+            val now = SystemClock.uptimeMillis()
+            started = TouchInjectorClient.injectSingle(
+                MotionEvent.ACTION_DOWN, cursorX, cursorY, now, now,
+            )
+            if (started) {
+                realTouchDownTimeMs = now
+            } else if (TouchpadAccessibilityService.isServiceConnected.value) {
+                touchBackend = TouchBackend.ACCESSIBILITY
+            }
+        }
+        if (!started && touchBackend == TouchBackend.ACCESSIBILITY) {
+            if (!TouchpadAccessibilityService.isServiceConnected.value) {
+                stopSelf()
+                return
+            }
+            started = TouchpadAccessibilityService.startDrag(cursorX, cursorY)
+        }
+
+        if (started) {
             isDragDispatching = true
             cursorView.isDragLocked = true
             cursorView.triggerClickPulse()
@@ -514,14 +633,34 @@ class TouchpadOverlayService : Service(), TouchpadListener {
         if (!isDragDispatching) return
         isDragDispatching = false
         cursorView.isDragLocked = false
-        TouchpadAccessibilityService.endDrag(cursorX, cursorY)
+        if (touchBackend == TouchBackend.REAL_TOUCH) {
+            TouchInjectorClient.injectSingle(
+                MotionEvent.ACTION_UP,
+                cursorX,
+                cursorY,
+                realTouchDownTimeMs,
+                SystemClock.uptimeMillis(),
+            )
+        } else {
+            TouchpadAccessibilityService.endDrag(cursorX, cursorY)
+        }
     }
 
     override fun onDragCancel() {
         if (!isDragDispatching) return
         isDragDispatching = false
         cursorView.isDragLocked = false
-        TouchpadAccessibilityService.cancelDrag()
+        if (touchBackend == TouchBackend.REAL_TOUCH) {
+            TouchInjectorClient.injectSingle(
+                MotionEvent.ACTION_CANCEL,
+                cursorX,
+                cursorY,
+                realTouchDownTimeMs,
+                SystemClock.uptimeMillis(),
+            )
+        } else {
+            TouchpadAccessibilityService.cancelDrag()
+        }
     }
 
     override fun onPadDragged(deltaX: Float, deltaY: Float) {

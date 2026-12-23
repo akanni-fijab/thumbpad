@@ -10,15 +10,22 @@ import android.os.Build
 import android.provider.Settings
 import android.text.TextUtils
 import androidx.core.content.ContextCompat
+import com.example.injector.TouchInjectorClient
 import com.example.service.TouchpadAccessibilityService
 
 data class PermissionStatus(
     val hasOverlayPermission: Boolean = false,
     val hasAccessibilityPermission: Boolean = false,
     val hasNotificationPermission: Boolean = true,
+    val hasShizukuPermission: Boolean = false,
+    val hasShizukuBinder: Boolean = false,
 ) {
+    /** Either touch backend satisfies the touch-input requirement. */
+    val hasTouchInput: Boolean
+        get() = hasAccessibilityPermission || hasShizukuPermission
+
     val canStartOverlay: Boolean
-        get() = hasOverlayPermission && hasAccessibilityPermission
+        get() = hasOverlayPermission && hasTouchInput
 }
 
 object PermissionHelper {
@@ -65,7 +72,19 @@ object PermissionHelper {
             hasOverlayPermission = canDrawOverlays(context),
             hasAccessibilityPermission = isAccessibilityServiceEnabled(context),
             hasNotificationPermission = hasNotificationPermission(context),
+            hasShizukuPermission = TouchInjectorClient.hasPermission(),
+            hasShizukuBinder = TouchInjectorClient.isBinderAlive(),
         )
+    }
+
+    /**
+     * True when the overlay may start right now: permissions are in place
+     * and at least one touch backend is live (Shizuku authorized, or the
+     * accessibility service process connected).
+     */
+    fun canStartNow(status: PermissionStatus): Boolean {
+        return status.canStartOverlay &&
+            (status.hasShizukuPermission || TouchpadAccessibilityService.isServiceConnected.value)
     }
 
     fun overlaySettingsIntent(context: Context): Intent {

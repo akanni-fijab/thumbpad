@@ -598,13 +598,6 @@ class TouchpadView @JvmOverloads constructor(
         }
         canvas.drawCircle(cx, cy, innerRingR, innerGuidePaint)
 
-        val tickInner = padRadius - 7.5f * density
-        val tickOuter = padRadius - 2.5f * density
-        canvas.drawLine(cx, cy - tickOuter, cx, cy - tickInner, innerGuidePaint)
-        canvas.drawLine(cx, cy + tickInner, cx, cy + tickOuter, innerGuidePaint)
-        canvas.drawLine(cx - tickOuter, cy, cx - tickInner, cy, innerGuidePaint)
-        canvas.drawLine(cx + tickInner, cy, cx + tickOuter, cy, innerGuidePaint)
-
         // 3. Crisp outer bezel ring
         when {
             isDragLocked -> {

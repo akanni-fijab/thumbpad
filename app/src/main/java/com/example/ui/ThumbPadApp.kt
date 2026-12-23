@@ -5,14 +5,18 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Gamepad
@@ -24,16 +28,17 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -80,7 +85,7 @@ private val navDestinations = listOf(
 fun ThumbPadApp(
     viewModel: ThumbPadViewModel,
     onRequestOverlayPermission: () -> Unit,
-    onRequestAccessibilityPermission: () -> Unit,
+    onRequestTouchPermission: () -> Unit,
     onRequestAddTile: () -> Unit,
 ) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
@@ -128,31 +133,17 @@ fun ThumbPadApp(
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.background,
                         titleContentColor = MaterialTheme.colorScheme.onBackground,
                     ),
                 )
             },
             bottomBar = {
                 if (!useNavigationRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ) {
-                        navDestinations.forEach { dest ->
-                            val isSelected = selectedTab == dest.tab
-                            NavigationBarItem(
-                                selected = isSelected,
-                                onClick = { viewModel.selectTab(dest.tab) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (isSelected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = stringResource(dest.labelRes),
-                                    )
-                                },
-                                label = { Text(stringResource(dest.labelRes)) },
-                                modifier = Modifier.testTag(dest.tag),
-                            )
-                        }
-                    }
+                    FloatingNavBar(
+                        selectedTab = selectedTab,
+                        onSelectTab = viewModel::selectTab,
+                    )
                 }
             },
         ) { innerPadding ->
@@ -198,15 +189,15 @@ fun ThumbPadApp(
                                 if (enable && !started) {
                                     if (!permissionStatus.hasOverlayPermission) {
                                         onRequestOverlayPermission()
-                                    } else if (!permissionStatus.hasAccessibilityPermission) {
-                                        onRequestAccessibilityPermission()
+                                    } else if (!permissionStatus.hasTouchInput) {
+                                        onRequestTouchPermission()
                                     }
                                 }
                             },
                             onToggleRepositionMode = viewModel::toggleRepositionMode,
                             onRecenterCursor = viewModel::recenterCursor,
                             onRequestOverlayPermission = onRequestOverlayPermission,
-                            onRequestAccessibilityPermission = onRequestAccessibilityPermission,
+                            onRequestTouchPermission = onRequestTouchPermission,
                             onRequestNotificationPermission = {
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -228,8 +219,10 @@ fun ThumbPadApp(
 
                         ThumbPadTab.SETTINGS -> SettingsScreen(
                             preferences = preferences,
+                            permissionStatus = permissionStatus,
                             isOverlayRunning = isOverlayRunning,
                             isRepositionMode = telemetry.isRepositionMode,
+                            onRequestTouchPermission = onRequestTouchPermission,
                             onSelectMode = viewModel::setControlMode,
                             onSensitivityChange = viewModel::setSensitivity,
                             onSizeChange = viewModel::setTouchpadSize,
@@ -242,6 +235,71 @@ fun ThumbPadApp(
                             onHapticToggle = viewModel::setHapticEnabled,
                             onToggleRepositionMode = viewModel::toggleRepositionMode,
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Floating pill navigation bar for one-handed reach (compact widths). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FloatingNavBar(
+    selectedTab: ThumbPadTab,
+    onSelectTab: (ThumbPadTab) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shadowElevation = 6.dp,
+            tonalElevation = 3.dp,
+        ) {
+            Row(
+                modifier = Modifier.padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                navDestinations.forEach { dest ->
+                    val selected = selectedTab == dest.tab
+                    Surface(
+                        onClick = { onSelectTab(dest.tab) },
+                        shape = CircleShape,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            Color.Transparent
+                        },
+                        modifier = Modifier.testTag(dest.tag),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                contentDescription = stringResource(dest.labelRes),
+                                tint = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.size(20.dp),
+                            )
+                            if (selected) {
+                                Text(
+                                    text = stringResource(dest.labelRes),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
                     }
                 }
             }

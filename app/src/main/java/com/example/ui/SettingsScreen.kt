@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.OpenWith
@@ -44,12 +45,14 @@ import com.example.data.CursorStyle
 import com.example.data.Handedness
 import com.example.data.TouchpadPreferences
 import com.example.data.TouchpadSize
+import com.example.util.PermissionStatus
 import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
     preferences: TouchpadPreferences,
+    permissionStatus: PermissionStatus,
     isOverlayRunning: Boolean,
     isRepositionMode: Boolean,
     onSelectMode: (ControlMode) -> Unit,
@@ -60,6 +63,7 @@ fun SettingsScreen(
     onCursorStyleChange: (CursorStyle) -> Unit,
     onHapticToggle: (Boolean) -> Unit,
     onToggleRepositionMode: () -> Unit,
+    onRequestTouchPermission: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -68,6 +72,53 @@ fun SettingsScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        // 0. Touch Backend (Shizuku real-touch vs accessibility fallback)
+        item {
+            SettingsCard(
+                title = stringResource(R.string.settings_backend_title),
+                trailingBadge = when {
+                    permissionStatus.hasShizukuPermission -> stringResource(R.string.settings_backend_real)
+                    permissionStatus.hasAccessibilityPermission -> stringResource(R.string.settings_backend_a11y)
+                    else -> stringResource(R.string.settings_backend_none)
+                },
+                modifier = Modifier.widthIn(max = 680.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_backend_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (permissionStatus.hasShizukuPermission) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_backend_granted),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                } else {
+                    FilledTonalButton(
+                        onClick = onRequestTouchPermission,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("shizuku_auth_button"),
+                    ) {
+                        Text(text = stringResource(R.string.settings_backend_button))
+                    }
+                }
+            }
+        }
+
         // 1. Input Mode Card (Trackpad vs Joystick)
         item {
             SettingsCard(
@@ -167,7 +218,7 @@ fun SettingsScreen(
                             color = if (selected) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                MaterialTheme.colorScheme.surfaceContainerHighest
                             },
                             border = BorderStroke(
                                 width = if (selected) 1.5.dp else 1.dp,
@@ -249,7 +300,7 @@ fun SettingsScreen(
                             color = if (selected) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                MaterialTheme.colorScheme.surfaceContainerHighest
                             },
                             border = BorderStroke(
                                 width = if (selected) 1.5.dp else 1.dp,
@@ -426,7 +477,6 @@ private fun SettingsCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -476,7 +526,7 @@ private fun ChoiceTile(
         color = if (selected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            MaterialTheme.colorScheme.surfaceContainerHighest
         },
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,

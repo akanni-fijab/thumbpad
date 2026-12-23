@@ -3,7 +3,6 @@ package com.example.ui
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,16 +46,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -70,7 +65,6 @@ import com.example.data.Handedness
 import com.example.data.TouchpadPreferences
 import com.example.overlay.GestureState
 import com.example.service.TouchpadTelemetry
-import com.example.ui.theme.MintSuccess
 import com.example.util.PermissionStatus
 
 @Composable
@@ -85,7 +79,7 @@ fun DashboardScreen(
     onToggleRepositionMode: () -> Unit,
     onRecenterCursor: () -> Unit,
     onRequestOverlayPermission: () -> Unit,
-    onRequestAccessibilityPermission: () -> Unit,
+    onRequestTouchPermission: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onRequestAddTile: () -> Unit,
     onSelectMode: (ControlMode) -> Unit,
@@ -116,7 +110,7 @@ fun DashboardScreen(
             PermissionsOnboardingCard(
                 status = permissionStatus,
                 onGrantOverlay = onRequestOverlayPermission,
-                onGrantAccessibility = onRequestAccessibilityPermission,
+                onGrantTouch = onRequestTouchPermission,
                 onGrantNotification = onRequestNotificationPermission,
                 modifier = Modifier.widthIn(max = 680.dp),
             )
@@ -170,10 +164,10 @@ private fun HeroControlCard(
 
     val gestureBadgeColor = when (telemetry.gestureState) {
         GestureState.DRAGGING -> MaterialTheme.colorScheme.tertiary
-        GestureState.CLICKING -> MintSuccess
+        GestureState.CLICKING -> MaterialTheme.colorScheme.primary
         GestureState.MOVING -> MaterialTheme.colorScheme.primary
         GestureState.REPOSITIONING -> MaterialTheme.colorScheme.secondary
-        GestureState.IDLE -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.65f)
+        GestureState.IDLE -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     val statusText = when {
@@ -183,55 +177,17 @@ private fun HeroControlCard(
     }
 
     val statusDotColor = when {
-        isOverlayRunning -> MintSuccess
-        permissionsReady -> MaterialTheme.colorScheme.primary
+        isOverlayRunning -> MaterialTheme.colorScheme.primary
+        permissionsReady -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.tertiary
     }
 
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isOverlayRunning) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-            } else {
-                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f)
-            },
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Vibrant tonal layer (Material 3 Expressive): diagonal
-            // primary->tertiary container gradient with soft concentric
-            // pad rings, replacing the stock photo backdrop.
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primaryContainer,
-                                MaterialTheme.colorScheme.tertiaryContainer,
-                            ),
-                            start = Offset.Zero,
-                            end = Offset.Infinite,
-                        )
-                    )
-            )
-            val ringColor = MaterialTheme.colorScheme.primary
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val center = Offset(size.width * 0.94f, -size.height * 0.25f)
-                listOf(1.15f, 0.85f, 0.55f).forEachIndexed { index, scale ->
-                    drawCircle(
-                        color = ringColor.copy(alpha = 0.16f - index * 0.04f),
-                        radius = size.minDimension * scale,
-                        center = center,
-                        style = Stroke(width = 2.dp.toPx()),
-                    )
-                }
-            }
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -245,8 +201,7 @@ private fun HeroControlCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = statusDotColor.copy(alpha = 0.16f),
-                        border = BorderStroke(1.dp, statusDotColor.copy(alpha = 0.55f)),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -262,7 +217,7 @@ private fun HeroControlCard(
                             Text(
                                 text = statusText,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -273,12 +228,6 @@ private fun HeroControlCard(
                         modifier = Modifier
                             .testTag("master_touchpad_switch")
                             .semantics { contentDescription = toggleCd },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                            checkedTrackColor = MaterialTheme.colorScheme.primary,
-                            uncheckedThumbColor = MaterialTheme.colorScheme.surface,
-                            uncheckedTrackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
-                        ),
                     )
                 }
 
@@ -286,12 +235,12 @@ private fun HeroControlCard(
                     Text(
                         text = stringResource(R.string.hero_title),
                         style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         text = stringResource(R.string.hero_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
@@ -299,7 +248,6 @@ private fun HeroControlCard(
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.tertiaryContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f)),
                     ) {
                         Row(
                             modifier = Modifier
@@ -326,8 +274,7 @@ private fun HeroControlCard(
                 // Live Telemetry Pill Bar
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.18f)),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ) {
                     Row(
                         modifier = Modifier
@@ -387,18 +334,14 @@ private fun HeroControlCard(
                             .weight(1f)
                             .heightIn(min = 48.dp)
                             .testTag("reposition_pad_button"),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = if (telemetry.isRepositionMode) {
-                                MaterialTheme.colorScheme.secondary
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f)
-                            },
-                            contentColor = if (telemetry.isRepositionMode) {
-                                MaterialTheme.colorScheme.onSecondary
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            },
-                        ),
+                        colors = if (telemetry.isRepositionMode) {
+                            ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            )
+                        } else {
+                            ButtonDefaults.filledTonalButtonColors()
+                        },
                     ) {
                         Icon(
                             imageVector = Icons.Filled.OpenWith,
@@ -425,8 +368,6 @@ private fun HeroControlCard(
                             .weight(1f)
                             .heightIn(min = 48.dp)
                             .testTag("recenter_cursor_button"),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.CenterFocusStrong,
@@ -449,7 +390,7 @@ private fun HeroControlCard(
 private fun PermissionsOnboardingCard(
     status: PermissionStatus,
     onGrantOverlay: () -> Unit,
-    onGrantAccessibility: () -> Unit,
+    onGrantTouch: () -> Unit,
     onGrantNotification: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -457,14 +398,6 @@ private fun PermissionsOnboardingCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (status.canStartOverlay) {
-                MintSuccess.copy(alpha = 0.45f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            },
-        ),
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -497,12 +430,12 @@ private fun PermissionsOnboardingCard(
 
             PermissionStepRow(
                 icon = Icons.Filled.AccessibilityNew,
-                title = stringResource(R.string.perm_accessibility_title),
-                description = stringResource(R.string.perm_accessibility_desc),
-                granted = status.hasAccessibilityPermission,
+                title = stringResource(R.string.perm_touch_title),
+                description = stringResource(R.string.perm_touch_desc),
+                granted = status.hasTouchInput,
                 required = true,
                 actionLabel = stringResource(R.string.perm_action_open),
-                onAction = onGrantAccessibility,
+                onAction = onGrantTouch,
                 buttonTag = "grant_accessibility_permission_button",
             )
 
@@ -543,9 +476,9 @@ private fun PermissionStepRow(
         Surface(
             shape = MaterialTheme.shapes.medium,
             color = if (granted) {
-                MintSuccess.copy(alpha = 0.16f)
+                MaterialTheme.colorScheme.primaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceVariant
+                MaterialTheme.colorScheme.surfaceContainerHighest
             },
             modifier = Modifier.size(42.dp),
         ) {
@@ -553,7 +486,7 @@ private fun PermissionStepRow(
                 Icon(
                     imageVector = if (granted) Icons.Filled.CheckCircle else icon,
                     contentDescription = null,
-                    tint = if (granted) MintSuccess else MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -585,7 +518,7 @@ private fun PermissionStepRow(
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = when {
-                    granted -> MintSuccess
+                    granted -> MaterialTheme.colorScheme.primary
                     required -> MaterialTheme.colorScheme.tertiary
                     else -> MaterialTheme.colorScheme.primary
                 },
@@ -617,7 +550,6 @@ private fun QuickModeAndCornerStrip(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -768,7 +700,6 @@ private fun QuickSettingsTileCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -844,7 +775,6 @@ private fun GesturesReferenceCard(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier.padding(18.dp),

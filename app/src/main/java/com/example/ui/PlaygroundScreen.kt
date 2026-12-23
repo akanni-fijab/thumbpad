@@ -78,7 +78,6 @@ fun PlaygroundScreen(
                     .fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -196,7 +195,6 @@ fun PlaygroundScreen(
                     .fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -227,8 +225,7 @@ fun PlaygroundScreen(
                                 onClick = { onToggleFeedItem(item.id) },
                                 shape = MaterialTheme.shapes.medium,
                                 color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier
+                                                modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("feed_item_${item.id}"),
                             ) {

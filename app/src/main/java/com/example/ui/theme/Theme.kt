@@ -61,12 +61,13 @@ private val ThumbPadLightScheme = lightColorScheme(
     outlineVariant = Color(0xFFD8E2EE),
 )
 
-// Material 3 Expressive-style geometry: rounder, bolder corners throughout.
+// Clean, moderately rounded geometry — closer to system-app surfaces
+// than the previous extra-round expressive scale.
 val ThumbPadShapes = Shapes(
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(36.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 @Composable

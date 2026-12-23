@@ -9,6 +9,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.example.MainActivity
 import com.example.R
+import com.example.injector.TouchInjectorClient
 import com.example.data.ControlMode
 import com.example.data.PreferencesManager
 import com.example.util.PermissionHelper
@@ -27,6 +28,11 @@ import kotlinx.coroutines.launch
 class TouchpadTileService : TileService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    override fun onCreate() {
+        super.onCreate()
+        TouchInjectorClient.init(this)
+    }
 
     override fun onStartListening() {
         super.onStartListening()
@@ -47,7 +53,7 @@ class TouchpadTileService : TileService() {
         }
 
         val status = PermissionHelper.snapshot(applicationContext)
-        if (!status.canStartOverlay || !TouchpadAccessibilityService.isServiceConnected.value) {
+        if (!PermissionHelper.canStartNow(status)) {
             applyTileVisualState(
                 active = false,
                 permissionsReady = false,
@@ -76,7 +82,7 @@ class TouchpadTileService : TileService() {
     private fun syncTileVisualState() {
         val active = TouchpadOverlayService.isRunning.value
         val status = PermissionHelper.snapshot(applicationContext)
-        val ready = status.canStartOverlay && TouchpadAccessibilityService.isServiceConnected.value
+        val ready = PermissionHelper.canStartNow(status)
         serviceScope.launch {
             val mode = PreferencesManager.getInstance(applicationContext).currentPreferences().controlMode
             applyTileVisualState(active = active, permissionsReady = ready, mode = mode)
